@@ -1,0 +1,18 @@
+.venv/
+__pycache__/
+datasets/
+runs/
+logs/
+*.pt
+# prepare_data.py yerel mutlak yolla üretir
+configs/visdrone.yaml
+# büyük takip çıktıları (README için küçük GIF assets/ altında)
+outputs/*.mp4
+outputs/*.gif
+.handoff/
+
+# Yapay zekâ asistanı oturum notları (yerel)
+AGENTS.md
+data/raw/
+assets3d/
+tools/

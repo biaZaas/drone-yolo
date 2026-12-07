@@ -1,0 +1,18 @@
+{
+  "scene_id": "uav0000182_00000_v",
+  "frames": 363,
+  "gt_unique_ids_total": 155,
+  "gt_unique_humans": 24,
+  "gt_unique_vehicles": 131,
+  "gt_unique_per_class": {
+    "motor": 54,
+    "car": 46,
+    "van": 15,
+    "pedestrian": 15,
+    "people": 9,
+    "tricycle": 8,
+    "awning-tricycle": 8,
+    "bicycle": 3,
+    "truck": 2
+  }
+}

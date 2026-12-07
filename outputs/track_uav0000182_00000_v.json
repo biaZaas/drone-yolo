@@ -1,0 +1,32 @@
+{
+  "source": "datasets/samples/uav0000182_00000_v",
+  "weights": "runs/detect/visdrone_yolo11s_640_e50/weights/best.pt",
+  "tracker": "bytetrack.yaml",
+  "frames": 363,
+  "fps": 25.0,
+  "min_frames_per_id": 3,
+  "unique_ids_total": 503,
+  "unique_ids_raw": 652,
+  "unique_humans": 145,
+  "unique_vehicles": 358,
+  "unique_per_class": {
+    "car": 170,
+    "motor": 134,
+    "people": 117,
+    "pedestrian": 28,
+    "van": 25,
+    "awning-tricycle": 19,
+    "tricycle": 5,
+    "truck": 5
+  },
+  "unique_ids_by_min_frames": {
+    "1": 652,
+    "3": 503,
+    "10": 296,
+    "25": 179,
+    "50": 100
+  },
+  "id_length_frames_median": 8.0,
+  "video": "outputs/track_uav0000182_00000_v.mp4",
+  "gif": "outputs/track_uav0000182_00000_v.gif"
+}
