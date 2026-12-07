@@ -74,6 +74,34 @@ Ham dosyalar: [`results/visdrone_yolo11s_640_e50/metrics.json`](results/visdrone
 ![Eğitim eğrileri](assets/results.png)
 ![Karışıklık matrisi](assets/confusion_matrix_normalized.png)
 
+### Küçük nesne iyileştirmesi: yeniden eğitmeden yüksek çözünürlük ve SAHI (**ölçülen**)
+
+Aynı `best.pt` (640 px'te eğitilmiş) yeniden eğitilmeden VisDrone2019-DET val'de (548 görüntü) farklı çıkarım ayarlarıyla ölçüldü. Yöntemler: tüm görüntüyü daha büyük girişle çalıştırmak (1024 / 1280 px) ve [SAHI](https://github.com/obss/sahi) ile parçalı çıkarım. SAHI'de görüntü üst üste binen karolara (%20) bölünür, her karo 640 px'te çalıştırılır, tam görüntü tahmini de eklenir ve kutular NMS ile birleştirilir.
+
+| Çıkarım | mAP50 | mAP50-95 | Recall | pedestrian | people | bicycle | ms/görüntü |
+|---|---|---|---|---|---|---|---|
+| Tam görüntü, 640 px (eğitim çözünürlüğü) | 0,347 | 0,206 | 0,372 | 0,413 | 0,266 | 0,116 | 25,0 |
+| Tam görüntü, 1024 px | 0,435 | 0,262 | 0,455 | 0,540 | 0,366 | 0,194 | 27,0 |
+| Tam görüntü, 1280 px | 0,449 | **0,271** | 0,480 | 0,567 | 0,383 | 0,209 | 25,8 |
+| SAHI, 640 px karo | 0,435 | 0,255 | 0,468 | 0,560 | 0,372 | 0,198 | 187,5 |
+| SAHI, 480 px karo | **0,455** | 0,266 | **0,486** | **0,588** | **0,414** | **0,223** | 237,7 |
+
+Küçük sınıf sütunları o sınıfın mAP50 değeridir.
+
+**Yorum:**
+- Yeniden eğitmeden yalnızca giriş çözünürlüğünü 640'tan 1024 px'e çıkarmak mAP50'yi 0,347'den **0,435'e** (+%25) taşıdı. En büyük göreli kazanç küçük sınıflarda: `pedestrian` +%31, `people` +%38, `bicycle` +%68.
+- En yüksek mAP50 ve recall'u SAHI (480 px karo) verdi, ama 1280 px tam görüntü neredeyse aynı sonuca (mAP50 0,449; mAP50-95'te daha iyi) çok daha hızlı ulaştı. Bu veri setinde görüntüler zaten 1400 px civarında olduğu için tam görüntüyü yüksek çözünürlükte çalıştırmak, karolara bölmenin kazancının çoğunu veriyor.
+- SAHI 7–10 kat yavaş (karo sayısı kadar model çağrısı + birleştirme). Bir drone üzerinde gerçek zamanlı kullanım için 1024–1280 px tam görüntü daha mantıklı. SAHI, çok yüksek çözünürlüklü (4K) karelerde ya da çevrimdışı analizde anlamlı.
+- Model 640 px'te eğitildiği hâlde büyük girişte iyileşiyor; demek ki 640 px'te küçük nesneler eğitimde de "görünmüyordu". 1024 px'te eğitim bunu daha da artırabilir (bkz. Sınırlamalar).
+
+Ölçüm notları:
+- Tüm satırlar aynı değerlendiriciyle ve tahmin (predict) yoluyla ölçüldü ([`eval_small.py`](eval_small.py)): tek etiketli NMS, conf ≥ 0,001, görüntü başına en fazla 300 kutu, Ultralytics'in eşleştirme ve AP kodu. Recall, en iyi F1 noktasındaki ortalamadır.
+- Bu yüzden 640 px satırı (0,347) yukarıdaki ana tablodan (0,381) düşüktür: Ultralytics `model.val()` NMS'i **çoklu etiketli** çalıştırır (bir kutu birden çok sınıfla sayılabilir). Değerlendiriciyi doğrulamak için aynı ayarı açınca 640 px'te 0,379 / 0,222 ölçüldü ([`full640_multilabel_check`](results/small_objects/full640_multilabel_check/metrics.json)), `model.val()` ile neredeyse aynı. Tablodaki tek etiketli ayar, modelin gerçek kullanımdaki davranışını yansıtır.
+- `ms/görüntü`: batch 1, dosya okuma + ön işleme + çıkarım + son işleme dahil uçtan uca medyan (ilk 10 görüntü ısınma). Tam görüntü modlarında süre JPEG okuma ve ön işlemeye takıldığı için 640–1280 px arasında neredeyse değişmiyor. Saf model süresi için bkz. ana tablo (640 px'te 3,7 ms).
+- SAHI çıktısı da görüntü başına 300 kutuyla sınırlandı (diğer satırlarla aynı); çok kalabalık karelerde bu, SAHI'nin recall'unu biraz kısabilir.
+
+Ham sonuçlar: [`results/small_objects/`](results/small_objects/) (her ayar için sınıf bazında `metrics.json`).
+
 ### Takip sonucu
 
 Sekans: `uav0000182_00000_v` (VisDrone2019-MOT val), 363 kare, 1344×756 (HF kopyasındaki çözünürlük). Tracker: `bytetrack.yaml` (Ultralytics varsayılan parametreleri), conf ≥ 0,25.
@@ -144,6 +172,7 @@ drone-yolo/
 ├── count_gt_ids.py         # sekanstaki gerçek (anotasyon) benzersiz nesne sayısı
 ├── eval_tracking.py        # ByteTrack / BoT-SORT+GMC -> TrackEval ile MOTA, IDF1, HOTA, IDSW
 ├── trackers/               # karşılaştırmada kullanılan takipçi ayarları (YAML)
+├── eval_small.py           # yeniden eğitmeden 640/1024/1280 px ve SAHI karşılaştırması (küçük nesne)
 ├── train_colab.ipynb       # Colab'da tam/uzun eğitim
 ├── configs/visdrone.yaml   # prepare_data.py tarafından üretilir
 ├── results/                # ölçülen metrikler (JSON/CSV/MD)
@@ -182,6 +211,11 @@ git clone https://github.com/JonathonLuiten/TrackEval.git tools\TrackEval
 .\.venv\Scripts\python.exe -m pip install scipy
 foreach ($s in "uav0000137_00458_v","uav0000305_00000_v","uav0000339_00001_v") { .\.venv\Scripts\python.exe get_sample_sequence.py --scene-id $s }
 .\.venv\Scripts\python.exe eval_tracking.py --weights runs\detect\visdrone_yolo11s_640_e50\weights\best.pt --scenes uav0000137_00458_v uav0000182_00000_v uav0000305_00000_v uav0000339_00001_v --name mot_val4_640
+
+# 7) Küçük nesne: yeniden eğitmeden yüksek çözünürlük ve SAHI
+.\.venv\Scripts\python.exe -m pip install sahi
+.\.venv\Scripts\python.exe eval_small.py --mode full --imgsz 1024 --name full1024
+.\.venv\Scripts\python.exe eval_small.py --mode sahi --imgsz 640 --slice 480 --overlap 0.2 --name sahi_slice480
 ```
 
 GPU yoksa `--device cpu` ile çalışır ama eğitim çok yavaş olur. Bu durumda `train_colab.ipynb` defterini Google Colab'da açın.
@@ -189,7 +223,7 @@ GPU yoksa `--device cpu` ile çalışır ama eğitim çok yavaş olur. Bu durumd
 ## Sınırlamalar
 
 - Eğitim **kısa tutuldu**: 50 epoch, 640 px, küçük model (yolo11s). Val mAP50 40. epoch'tan sonra neredeyse düzleşti (0,389 → 0,390). Bu ayarlarda sadece epoch artırmak büyük kazanç getirmez; asıl etkili olacak şeyler daha yüksek giriş çözünürlüğü ve daha büyük model. Ölçülen 0.381 mAP50, VisDrone için yayımlanan daha büyük/uzun eğitimli modellerin altındadır ve onlarla doğrudan karşılaştırılmamalıdır.
-- Eğitim 640 px'te yapıldı. VisDrone'daki küçük nesneler için 1024–1536 px giriş ve daha büyük model (yolo11m/l) mAP'i belirgin artırır, ancak 8 GB VRAM'de yavaş. Colab defteri bu ayarlar için hazırlandı.
+- Eğitim 640 px'te yapıldı. Yalnızca çıkarımda 1024 px kullanmak bile mAP50'yi belirgin artırdı (yukarıdaki tablo). 1024 px'te eğitim henüz yapılmadı: bu makinede 1024 px, batch 8 ile kısa bir ölçümde 647 görüntü ~58 sn sürdü, yani tam veride epoch başına ~10 dk (50 epoch ≈ 8–9 saat). Colab defteri bu ayarlar için hazırlandı.
 - Takip metrikleri (MOTA/IDF1/HOTA) 7 val sekansından 4'ünde, sınıftan bağımsız ve 5 sınıfla hesaplandı; resmi VisDrone-MOT protokolüyle birebir aynı değil (ayrıntı yukarıda). Demo sayımındaki (benzersiz ID) karşılaştırmada ise "ignored region" alanları ayıklanmadı. Bu alanlardaki tespitler orada takipçi sayısını artırır.
 - BoT-SORT yalnızca GMC ile denendi; görünüm tabanlı ReID kapalı. ReID, kimlik korumayı daha da iyileştirebilir ama ek model ve süre gerektirir.
 - Takip demosu kareleri Hugging Face kopyasından alındı (1344×756). Orijinal VisDrone-MOT çözünürlüğünden düşük olabilir. Ayrıca bu kopyadaki dosya adı ekleri sahneyi göstermiyor, bu yüzden kareler `scene_id` ile seçiliyor.
