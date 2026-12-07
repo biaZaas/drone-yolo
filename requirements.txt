@@ -7,3 +7,4 @@ pandas>=2.0
 matplotlib>=3.8
 pillow>=10.0
 imageio>=2.34        # GIF üretimi
+scipy  # eval_tracking.py (TrackEval)

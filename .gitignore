@@ -16,3 +16,6 @@ AGENTS.md
 data/raw/
 assets3d/
 tools/
+
+# TrackEval girdileri (GT veri setinden türetilir, takipçi çıktıları yeniden üretilebilir)
+outputs/mot_eval/

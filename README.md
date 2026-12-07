@@ -1,6 +1,6 @@
 # Drone Görüntülerinde İnsan ve Araç Tespiti + Takibi (YOLO11 + ByteTrack, VisDrone)
 
-Havadan (drone) çekilmiş görüntülerde **insan ve araçları tespit eden** ve videoda **her nesneyi kimlik numarasıyla takip eden** bir bilgisayarlı görü projesi. Derin öğrenme tabanlı, CNN mimarili bir nesne tespiti modeli (Ultralytics YOLO11) VisDrone2019-DET üzerinde ince ayar ile eğitildi. Çoklu nesne takibi (MOT) ByteTrack ile yapıldı.
+Havadan (drone) çekilmiş görüntülerde **insan ve araçları tespit eden** ve videoda **her nesneyi kimlik numarasıyla takip eden** bir bilgisayarlı görü projesi. Derin öğrenme tabanlı, CNN mimarili bir nesne tespiti modeli (Ultralytics YOLO11) VisDrone2019-DET üzerinde ince ayar ile eğitildi. Çoklu nesne takibi (MOT) ByteTrack ile yapıldı; ByteTrack ve kamera hareketi telafili BoT-SORT, VisDrone-MOT val'de TrackEval ile (MOTA, IDF1, HOTA) karşılaştırıldı.
 
 ![Takip örneği](assets/track_demo.gif)
 
@@ -98,6 +98,40 @@ Bu yüzden ham "benzersiz ID" sayısı **sayım aracı olarak tek başına güve
 
 Dosyalar: [`outputs/track_uav0000182_00000_v.json`](outputs/track_uav0000182_00000_v.json), [`outputs/gt_ids_uav0000182_00000_v.json`](outputs/gt_ids_uav0000182_00000_v.json). ID'li tam video `outputs/track_uav0000182_00000_v.mp4` (H.264, ~17 MB) git'e dahil edilmedi, `track.py` ile yeniden üretilir.
 
+### Takip metrikleri: ByteTrack ve BoT-SORT + GMC (TrackEval, **ölçülen**)
+
+Aynı tespit modeli (`best.pt`, 640 px, tespit skoru ≥ 0,1) ile iki takipçi, VisDrone2019-MOT val'deki 4 sekansta (toplam 1055 kare) çalıştırıldı ve resmi [TrackEval](https://github.com/JonathonLuiten/TrackEval) koduyla puanlandı. İki takipçinin eşikleri aynı ([`trackers/`](trackers/)); BoT-SORT'ta kamera hareketi telafisi (GMC, seyrek optik akış) açık, ReID kapalı.
+
+| Sekans | Kare | Takipçi | MOTA | IDF1 | HOTA | IDSW | ms/kare |
+|---|---|---|---|---|---|---|---|
+| uav0000137_00458_v | 233 | ByteTrack | 38,6 | 58,7 | 48,7 | 248 | 51,1 |
+| | | BoT-SORT + GMC | 39,1 | 67,5 | 55,7 | 82 | 91,1 |
+| uav0000182_00000_v | 363 | ByteTrack | 28,1 | 55,6 | 43,7 | 111 | 28,8 |
+| | | BoT-SORT + GMC | 24,6 | 61,4 | 46,7 | 80 | 40,4 |
+| uav0000305_00000_v | 184 | ByteTrack | 44,9 | 72,2 | 56,6 | 47 | 40,8 |
+| | | BoT-SORT + GMC | 52,6 | 74,5 | 60,9 | 29 | 48,0 |
+| uav0000339_00001_v | 275 | ByteTrack | 41,2 | 47,2 | 42,3 | 117 | 30,5 |
+| | | BoT-SORT + GMC | 43,3 | 66,5 | 54,4 | 58 | 48,1 |
+| **Toplam (4 sekans)** | 1055 | ByteTrack | 37,2 | 57,7 | 47,5 | 523 | – |
+| | | **BoT-SORT + GMC** | **38,1** | **66,6** | **53,9** | **249** | – |
+
+Toplamda takipçilerin ürettiği kimlik sayısı: ByteTrack 1092, BoT-SORT + GMC 929 (GT'de 248 nesne). Yanlış pozitif / kaçırılan kutu: ByteTrack 9821 / 9779, BoT-SORT + GMC 11.788 / 7807.
+
+**Yorum:**
+- Kamera hareketi telafisi kimlik korumayı belirgin iyileştirdi: kimlik değişimi (IDSW) 523'ten **249'a** indi (%52 azalma), IDF1 57,7 → **66,6**, HOTA 47,5 → **53,9**. İyileşme dört sekansın hepsinde görülüyor; en büyük fark drone'un hareket ettiği `uav0000339` sekansında (IDF1 +19,3).
+- MOTA neredeyse değişmedi (37,2 → 38,1). MOTA'ya tespit hataları (FP/FN) hâkim, ve BoT-SORT izleri daha uzun yaşattığı için hem kaçırılan kutu azaldı hem de yanlış pozitif arttı. `uav0000182` sekansında bu yüzden MOTA düştü (28,1 → 24,6), IDF1 ise yine yükseldi.
+- Darboğaz takipçi değil tespit: kimlik sayısı hâlâ GT'nin ~3,7 katı ve yanlış pozitifler yüksek. Tespit kalitesini artırmak (yüksek çözünürlük, daha büyük model) takip metriklerini de yukarı çeker.
+- Bedeli hız: GMC her karede tam çözünürlükte optik akış hesapladığı için kare başı süre ~%20–80 arttı.
+
+Değerlendirme protokolü (VisDrone resmi takip değerlendirmesiyle **birebir aynı değildir**):
+- GT: Hugging Face `Voxel51/visdrone-mot` kopyasındaki VisDrone2019-MOT val anotasyonları.
+- Sınıflar: VisDrone-MOT değerlendirmesindeki 5 sınıf (`pedestrian, car, van, truck, bus`). Takipçi çıktısından da yalnızca bu sınıflarda tahmin edilen kutular alındı. Eşleştirme sınıftan bağımsız yapıldı, sınıf başına ayrı puan verilmedi.
+- "ignored region" alanlarının içinde merkezi kalan GT ve tahmin kutuları atıldı. IoU eşiği 0,5 (CLEAR ve Identity).
+- `ms/kare`: kare okuma, tespit ve takip dahil uçtan uca medyan süre (RTX 4060 Laptop). Sekansların çözünürlüğü farklı olduğu için (1344×756 ile 2688×1512 arası) sekanslar arasında doğrudan karşılaştırılmamalı.
+- 7 val sekansından 4'ü kullanıldı (en uzun sekans `uav0000268`, 978 kare, dahil değil).
+
+Ham sonuçlar: [`results/tracking/mot_val4_640/metrics.json`](results/tracking/mot_val4_640/metrics.json), [`metrics.md`](results/tracking/mot_val4_640/metrics.md).
+
 ## Proje yapısı
 
 ```
@@ -108,6 +142,8 @@ drone-yolo/
 ├── track.py                # YOLO + ByteTrack -> ID'li video, GIF, sınıf başına sayım
 ├── get_sample_sequence.py  # takip demosu için VisDrone-MOT val sekansı (scene_id ile)
 ├── count_gt_ids.py         # sekanstaki gerçek (anotasyon) benzersiz nesne sayısı
+├── eval_tracking.py        # ByteTrack / BoT-SORT+GMC -> TrackEval ile MOTA, IDF1, HOTA, IDSW
+├── trackers/               # karşılaştırmada kullanılan takipçi ayarları (YAML)
 ├── train_colab.ipynb       # Colab'da tam/uzun eğitim
 ├── configs/visdrone.yaml   # prepare_data.py tarafından üretilir
 ├── results/                # ölçülen metrikler (JSON/CSV/MD)
@@ -140,6 +176,12 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe track.py --weights runs\detect\visdrone_yolo11s_640_e50\weights\best.pt --source datasets\samples\uav0000182_00000_v --fps 25
 .\.venv\Scripts\python.exe count_gt_ids.py --scene-id uav0000182_00000_v       # GT ile karşılaştırma
 # kendi videonuz için: --source video.mp4
+
+# 6) Takip metrikleri (TrackEval tools\ altına klonlanır; scipy gerekir)
+git clone https://github.com/JonathonLuiten/TrackEval.git tools\TrackEval
+.\.venv\Scripts\python.exe -m pip install scipy
+foreach ($s in "uav0000137_00458_v","uav0000305_00000_v","uav0000339_00001_v") { .\.venv\Scripts\python.exe get_sample_sequence.py --scene-id $s }
+.\.venv\Scripts\python.exe eval_tracking.py --weights runs\detect\visdrone_yolo11s_640_e50\weights\best.pt --scenes uav0000137_00458_v uav0000182_00000_v uav0000305_00000_v uav0000339_00001_v --name mot_val4_640
 ```
 
 GPU yoksa `--device cpu` ile çalışır ama eğitim çok yavaş olur. Bu durumda `train_colab.ipynb` defterini Google Colab'da açın.
@@ -148,8 +190,8 @@ GPU yoksa `--device cpu` ile çalışır ama eğitim çok yavaş olur. Bu durumd
 
 - Eğitim **kısa tutuldu**: 50 epoch, 640 px, küçük model (yolo11s). Val mAP50 40. epoch'tan sonra neredeyse düzleşti (0,389 → 0,390). Bu ayarlarda sadece epoch artırmak büyük kazanç getirmez; asıl etkili olacak şeyler daha yüksek giriş çözünürlüğü ve daha büyük model. Ölçülen 0.381 mAP50, VisDrone için yayımlanan daha büyük/uzun eğitimli modellerin altındadır ve onlarla doğrudan karşılaştırılmamalıdır.
 - Eğitim 640 px'te yapıldı. VisDrone'daki küçük nesneler için 1024–1536 px giriş ve daha büyük model (yolo11m/l) mAP'i belirgin artırır, ancak 8 GB VRAM'de yavaş. Colab defteri bu ayarlar için hazırlandı.
-- Takip için sadece **görsel çıktı ve ID sayısı** üretildi. MOTA/IDF1/HOTA gibi takip metrikleri hesaplanmadı (VisDrone-MOT anotasyonlarıyla `TrackEval` eklenebilir). Yalnızca benzersiz ID sayısı GT ile karşılaştırıldı; bu karşılaştırma izlerin ~3 kat parçalandığını gösteriyor. Ayrıca GT, VisDrone'un "ignored region" alanlarındaki nesneleri içermez. Bu alanlardaki tespitler de takipçi sayısını artırır.
-- Hareketli kamera için kamera hareket telafisi (ör. BoT-SORT'taki GMC) kullanılmadı. Hızlı drone dönüşlerinde ID kopabilir.
+- Takip metrikleri (MOTA/IDF1/HOTA) 7 val sekansından 4'ünde, sınıftan bağımsız ve 5 sınıfla hesaplandı; resmi VisDrone-MOT protokolüyle birebir aynı değil (ayrıntı yukarıda). Demo sayımındaki (benzersiz ID) karşılaştırmada ise "ignored region" alanları ayıklanmadı. Bu alanlardaki tespitler orada takipçi sayısını artırır.
+- BoT-SORT yalnızca GMC ile denendi; görünüm tabanlı ReID kapalı. ReID, kimlik korumayı daha da iyileştirebilir ama ek model ve süre gerektirir.
 - Takip demosu kareleri Hugging Face kopyasından alındı (1344×756). Orijinal VisDrone-MOT çözünürlüğünden düşük olabilir. Ayrıca bu kopyadaki dosya adı ekleri sahneyi göstermiyor, bu yüzden kareler `scene_id` ile seçiliyor.
 - `pedestrian`/`people` ayrımı bağlama dayalı ve gürültülü. Takip sayımında ikisi "insan" olarak birleştirilerek de raporlanır.
 - VisDrone lisansı akademik/araştırma kullanımına yöneliktir.
@@ -158,4 +200,6 @@ GPU yoksa `--device cpu` ile çalışır ama eğitim çok yavaş olur. Bu durumd
 
 - Zhu et al., *Detection and Tracking Meet Drones Challenge*, IEEE TPAMI 2021 — VisDrone.
 - Zhang et al., *ByteTrack: Multi-Object Tracking by Associating Every Detection Box*, ECCV 2022.
+- Aharon et al., *BoT-SORT: Robust Associations Multi-Pedestrian Tracking*, arXiv 2206.14651, 2022.
+- Luiten et al., *HOTA: A Higher Order Metric for Evaluating Multi-Object Tracking*, IJCV 2021 (TrackEval).
 - Ultralytics YOLO11 — https://docs.ultralytics.com
