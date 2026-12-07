@@ -1,6 +1,6 @@
 # Drone Görüntülerinde İnsan ve Araç Tespiti + Takibi (YOLO11 + ByteTrack, VisDrone)
 
-Havadan (drone) çekilmiş görüntülerde **insan ve araçları tespit eden** ve videoda **her nesneyi kimlik numarasıyla takip eden** bir bilgisayarlı görü projesi. Derin öğrenme tabanlı, CNN mimarili bir nesne tespiti modeli (Ultralytics YOLO11) VisDrone2019-DET üzerinde ince ayar ile eğitildi. Çoklu nesne takibi (MOT) ByteTrack ile yapıldı; ByteTrack ve kamera hareketi telafili BoT-SORT, VisDrone-MOT val'de TrackEval ile (MOTA, IDF1, HOTA) karşılaştırıldı.
+Havadan (drone) çekilmiş görüntülerde **insan ve araçları tespit eden** ve videoda **her nesneyi kimlik numarasıyla takip eden** bir bilgisayarlı görü projesi. Derin öğrenme tabanlı, CNN mimarili bir nesne tespiti modeli (Ultralytics YOLO11) VisDrone2019-DET üzerinde ince ayar ile eğitildi. Çoklu nesne takibi (MOT) ByteTrack ile yapıldı; ByteTrack ve kamera hareketi telafili BoT-SORT, VisDrone-MOT val'de TrackEval ile (MOTA, IDF1, HOTA) karşılaştırıldı. Model TensorRT FP16'ya aktarılınca doğruluk değişmeden uçtan uca 2–2,6 kat hızlandı (640 px'te 177 FPS).
 
 ![Takip örneği](assets/track_demo.gif)
 
@@ -129,6 +129,41 @@ Tek etiketli değerlendiriciyle (yukarıdaki tabloyla doğrudan karşılaştır�
 
 Ham sonuçlar: [`results/visdrone_yolo11s_1024_ft15/`](results/visdrone_yolo11s_1024_ft15/metrics.json), [`results/small_objects/ft1024_*`](results/small_objects/).
 
+### Hızlandırma: ONNX ve TensorRT FP16 (**ölçülen**)
+
+**Neden önemli:** Drone üzerinde görüntüyü işleyecek bilgisayarlar (ör. NVIDIA Jetson gibi küçük, düşük güçlü kartlar) bu dizüstü GPU'sundan çok daha zayıf olduğu için, modeli aynı doğrulukla birkaç kat hızlı çalıştırmak, uçuş sırasında gerçek zamanlı tespitin mümkün olup olmamasını belirler.
+
+Aynı ağırlıklar ONNX'e ve TensorRT FP16 motoruna dışa aktarıldı ([`export_bench.py`](export_bench.py)). Her biçim aynı val setinde (548 görüntü), aynı giriş boyutunda ve **batch 1** ile ölçüldü (sahada kareler tek tek gelir). Toplam süre = ön işleme + çıkarım + son işleme (NMS); FPS = 1000 / toplam. RTX 4060 Laptop, TensorRT 10.16, ONNX Runtime 1.26 (CUDA).
+
+**1024 px ince ayarlı model, 1024 px giriş:**
+
+| Biçim | mAP50 | mAP50-95 | Çıkarım (ms) | Toplam (ms) | FPS |
+|---|---|---|---|---|---|
+| PyTorch FP32 | 0,489 | 0,297 | 11,58 | 15,63 | 64 |
+| PyTorch FP16 | 0,487 | 0,295 | 12,76 | 16,77 | 60 |
+| ONNX Runtime (CUDA, FP32) | 0,488 | 0,297 | 12,36 | 16,69 | 60 |
+| **TensorRT FP16** | **0,489** | **0,297** | **3,38** | **7,75** | **129** |
+
+**640 px model, 640 px giriş:**
+
+| Biçim | mAP50 | mAP50-95 | Çıkarım (ms) | Toplam (ms) | FPS |
+|---|---|---|---|---|---|
+| PyTorch FP32 | 0,379 | 0,222 | 11,56 | 14,42 | 69 |
+| PyTorch FP16 | 0,378 | 0,221 | 12,69 | 15,84 | 63 |
+| ONNX Runtime (CUDA, FP32) | 0,379 | 0,222 | 7,73 | 10,79 | 93 |
+| **TensorRT FP16** | **0,379** | **0,222** | **2,25** | **5,66** | **177** |
+
+- **TensorRT FP16 doğruluğu korudu** (mAP50 farkı ≤ 0,001) ve çıkarım süresini 1024 px'te **3,4 kat**, 640 px'te **5,1 kat** kısalttı. Uçtan uca FPS 64 → 129 ve 69 → 177 (2,0 ve 2,6 kat).
+- TensorRT ile toplam sürenin yarıdan fazlası artık modelin kendisi değil, ön işleme ve NMS (~3,4–4,4 ms). Daha fazla hız için bu adımların da GPU'ya taşınması gerekir.
+- PyTorch'un çıkarım süresi 640 ve 1024 px'te neredeyse aynı (~11,6 ms). Batch 1'de GPU'nun hesap gücü değil, katman katman çağrı yükü sınırlıyor gibi görünüyor; PyTorch FP16'nın hızlandırmaması da bununla uyumlu. TensorRT katmanları birleştirip bu yükü azaltıyor.
+- ONNX Runtime 640 px'te 1,5 kat hızlı, 1024 px'te PyTorch ile aynı. Asıl kazanç TensorRT'de.
+- TensorRT motoru oluşturmak ~4 dk sürdü; motor yalnızca aynı GPU + TensorRT sürümünde çalışır, hedef cihazda (ör. Jetson) yeniden oluşturulması gerekir. **Jetson üzerinde ölçüm yapılmadı.**
+- Kare giriş (rect=False) kullanıldığı için PyTorch satırları ana tablodan çok az farklı (0,489 / 0,490 ve 0,379 / 0,381).
+- Tüm sayılar tek ölçümdür; masaüstünde GPU'yu kullanan başka uygulamalar açıktı, ms değerlerinde küçük oynama beklenir.
+- ONNX Runtime 1.32 (PyPI'daki son sürüm) CUDA 13 ile derlenmiş; bu ortamda (CUDA 12.8) GPU'yu kullanamayıp CPU'ya düştü. Bu yüzden 1.26.0 kullanıldı.
+
+Ham sonuçlar: [`results/speed/`](results/speed/).
+
 ### Takip sonucu
 
 Sekans: `uav0000182_00000_v` (VisDrone2019-MOT val), 363 kare, 1344×756 (HF kopyasındaki çözünürlük). Tracker: `bytetrack.yaml` (Ultralytics varsayılan parametreleri), conf ≥ 0,25.
@@ -200,6 +235,7 @@ drone-yolo/
 ├── eval_tracking.py        # ByteTrack / BoT-SORT+GMC -> TrackEval ile MOTA, IDF1, HOTA, IDSW
 ├── trackers/               # karşılaştırmada kullanılan takipçi ayarları (YAML)
 ├── eval_small.py           # yeniden eğitmeden 640/1024/1280 px ve SAHI karşılaştırması (küçük nesne)
+├── export_bench.py         # ONNX ve TensorRT FP16 dışa aktarma, mAP50 + FPS karşılaştırması
 ├── train_colab.ipynb       # Colab'da tam/uzun eğitim
 ├── configs/visdrone.yaml   # prepare_data.py tarafından üretilir
 ├── results/                # ölçülen metrikler (JSON/CSV/MD)
@@ -247,6 +283,12 @@ foreach ($s in "uav0000137_00458_v","uav0000305_00000_v","uav0000339_00001_v") {
 # 8) 1024 px ince ayar (~60 dk) ve değerlendirme
 .\.venv\Scripts\python.exe train.py --model runs\detect\visdrone_yolo11s_640_e50\weights\best.pt --imgsz 1024 --epochs 15 --batch 6 --workers 2 --optimizer AdamW --lr0 0.0005 --warmup-epochs 1 --close-mosaic 5 --name visdrone_yolo11s_1024_ft15
 .\.venv\Scripts\python.exe eval_small.py --weights runs\detect\visdrone_yolo11s_1024_ft15\weights\best.pt --mode sahi --imgsz 1024 --slice 768 --overlap 0.2 --name ft1024_sahi768
+
+# 9) ONNX / TensorRT FP16 hız karşılaştırması (TensorRT ~2,2 GB; motor ~4 dk'da oluşturulur)
+.\.venv\Scripts\python.exe -m pip install onnx onnxslim onnxruntime-gpu==1.26.0
+.\.venv\Scripts\python.exe -m pip install tensorrt-cu12==10.16.1.11 --extra-index-url https://pypi.nvidia.com
+.\.venv\Scripts\python.exe export_bench.py --weights runs\detect\visdrone_yolo11s_1024_ft15\weights\best.pt --imgsz 1024 --name yolo11s_1024
+.\.venv\Scripts\python.exe export_bench.py --weights runs\detect\visdrone_yolo11s_640_e50\weights\best.pt --imgsz 640 --name yolo11s_640
 ```
 
 GPU yoksa `--device cpu` ile çalışır ama eğitim çok yavaş olur. Bu durumda `train_colab.ipynb` defterini Google Colab'da açın.

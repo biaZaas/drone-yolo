@@ -9,3 +9,8 @@ pillow>=10.0
 imageio>=2.34        # GIF üretimi
 scipy  # eval_tracking.py (TrackEval)
 sahi  # eval_small.py (parçalı çıkarım)
+# export_bench.py (ONNX / TensorRT). onnxruntime-gpu 1.32 CUDA 13 ile derlenmiş, torch cu128 (CUDA 12.8) ile GPU kullanamadı; 1.26.0 çalışıyor
+onnx>=1.16
+onnxslim>=0.1.82
+onnxruntime-gpu==1.26.0
+tensorrt-cu12==10.16.1.11  # pip install ... --extra-index-url https://pypi.nvidia.com

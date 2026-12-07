@@ -19,3 +19,4 @@ tools/
 
 # TrackEval girdileri (GT veri setinden türetilir, takipçi çıktıları yeniden üretilebilir)
 outputs/mot_eval/
+outputs/speed_log_*.txt

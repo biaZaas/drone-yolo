@@ -1,0 +1,99 @@
+{
+ "agirliklar": "runs/detect/visdrone_yolo11s_640_e50/weights/best.pt",
+ "imgsz": 640,
+ "batch": 1,
+ "split": "val",
+ "disa_aktarma_sn": {
+  "onnx": 3.2,
+  "tensorrt": 262.0
+ },
+ "dosya_boyutu_mb": {
+  "pt": 19.2,
+  "onnx": 37.9,
+  "engine": 22.4
+ },
+ "sonuclar": [
+  {
+   "bicim": "PyTorch FP32",
+   "dosya": "runs/detect/visdrone_yolo11s_640_e50/weights/export_yolo11s_640/best.pt",
+   "mAP50": 0.3787,
+   "mAP50_95": 0.2221,
+   "precision": 0.5131,
+   "recall": 0.3858,
+   "ms_goruntu": {
+    "preprocess": 0.96,
+    "inference": 11.56,
+    "loss": 0.01,
+    "postprocess": 1.9
+   },
+   "ms_toplam": 14.42,
+   "fps_uctan_uca": 69.3,
+   "fps_yalniz_cikarim": 86.5
+  },
+  {
+   "bicim": "PyTorch FP16",
+   "dosya": "runs/detect/visdrone_yolo11s_640_e50/weights/export_yolo11s_640/best.pt",
+   "mAP50": 0.3783,
+   "mAP50_95": 0.2209,
+   "precision": 0.5135,
+   "recall": 0.3845,
+   "ms_goruntu": {
+    "preprocess": 1.03,
+    "inference": 12.69,
+    "loss": 0.01,
+    "postprocess": 2.12
+   },
+   "ms_toplam": 15.84,
+   "fps_uctan_uca": 63.1,
+   "fps_yalniz_cikarim": 78.8
+  },
+  {
+   "bicim": "ONNX Runtime (CUDA, FP32)",
+   "dosya": "runs/detect/visdrone_yolo11s_640_e50/weights/export_yolo11s_640/best.onnx",
+   "mAP50": 0.3788,
+   "mAP50_95": 0.2221,
+   "precision": 0.5133,
+   "recall": 0.3859,
+   "ms_goruntu": {
+    "preprocess": 0.96,
+    "inference": 7.73,
+    "loss": 0.01,
+    "postprocess": 2.1
+   },
+   "ms_toplam": 10.79,
+   "fps_uctan_uca": 92.7,
+   "fps_yalniz_cikarim": 129.4
+  },
+  {
+   "bicim": "TensorRT FP16",
+   "dosya": "runs/detect/visdrone_yolo11s_640_e50/weights/export_yolo11s_640/best.engine",
+   "mAP50": 0.379,
+   "mAP50_95": 0.2221,
+   "precision": 0.5111,
+   "recall": 0.3864,
+   "ms_goruntu": {
+    "preprocess": 1.0,
+    "inference": 2.25,
+    "loss": 0.01,
+    "postprocess": 2.41
+   },
+   "ms_toplam": 5.66,
+   "fps_uctan_uca": 176.7,
+   "fps_yalniz_cikarim": 444.4
+  }
+ ],
+ "surumler": {
+  "onnxruntime": "1.26.0",
+  "tensorrt": "10.16.1.11"
+ },
+ "donanim": {
+  "os": "Windows 11 (10.0.26300)",
+  "python": "3.12.10",
+  "cpu": "AMD Ryzen 7 7840HS w/ Radeon 780M Graphics",
+  "torch": "2.11.0+cu128",
+  "cuda": "12.8",
+  "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "gpu_mem_gb": 8.0,
+  "ultralytics": "8.4.226"
+ }
+}
