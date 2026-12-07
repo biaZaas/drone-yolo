@@ -1,0 +1,103 @@
+{
+  "mode": "full",
+  "weights": "runs/detect/visdrone_yolo11s_1024_ft15/weights/best.pt",
+  "imgsz": 1024,
+  "sahi": null,
+  "conf": 0.001,
+  "nms_iou": 0.7,
+  "multi_label_nms": false,
+  "max_det": 300,
+  "images": 548,
+  "mAP50": 0.4587,
+  "mAP50_95": 0.281,
+  "precision": 0.6043,
+  "recall": 0.471,
+  "ms_per_img_median": 21.3,
+  "small_classes_mAP50": {
+    "pedestrian": 0.5609,
+    "people": 0.401,
+    "bicycle": 0.2289
+  },
+  "per_class": [
+    {
+      "class": "pedestrian",
+      "precision": 0.6834,
+      "recall": 0.5194,
+      "mAP50": 0.5609,
+      "mAP50_95": 0.2738
+    },
+    {
+      "class": "people",
+      "precision": 0.6324,
+      "recall": 0.391,
+      "mAP50": 0.401,
+      "mAP50_95": 0.1623
+    },
+    {
+      "class": "bicycle",
+      "precision": 0.4023,
+      "recall": 0.2525,
+      "mAP50": 0.2289,
+      "mAP50_95": 0.1095
+    },
+    {
+      "class": "car",
+      "precision": 0.7933,
+      "recall": 0.8348,
+      "mAP50": 0.8425,
+      "mAP50_95": 0.6034
+    },
+    {
+      "class": "van",
+      "precision": 0.639,
+      "recall": 0.4967,
+      "mAP50": 0.4432,
+      "mAP50_95": 0.3257
+    },
+    {
+      "class": "truck",
+      "precision": 0.6121,
+      "recall": 0.4502,
+      "mAP50": 0.4425,
+      "mAP50_95": 0.3015
+    },
+    {
+      "class": "tricycle",
+      "precision": 0.507,
+      "recall": 0.3914,
+      "mAP50": 0.341,
+      "mAP50_95": 0.2003
+    },
+    {
+      "class": "awning-tricycle",
+      "precision": 0.3655,
+      "recall": 0.2312,
+      "mAP50": 0.1791,
+      "mAP50_95": 0.1105
+    },
+    {
+      "class": "bus",
+      "precision": 0.8103,
+      "recall": 0.5616,
+      "mAP50": 0.5878,
+      "mAP50_95": 0.4548
+    },
+    {
+      "class": "motor",
+      "precision": 0.5978,
+      "recall": 0.5813,
+      "mAP50": 0.5601,
+      "mAP50_95": 0.2681
+    }
+  ],
+  "hardware": {
+    "os": "Windows 11 (10.0.26300)",
+    "python": "3.12.10",
+    "cpu": "AMD Ryzen 7 7840HS w/ Radeon 780M Graphics",
+    "torch": "2.11.0+cu128",
+    "cuda": "12.8",
+    "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "gpu_mem_gb": 8.0,
+    "ultralytics": "8.4.226"
+  }
+}

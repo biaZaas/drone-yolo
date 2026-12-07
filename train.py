@@ -97,7 +97,8 @@ def train_and_evaluate(model: str, data: str | Path, epochs: int, imgsz: int, ba
     best = Path(yolo.trainer.best)
     # Ayrı ve temiz bir val geçişi: README'deki sayılar buradan gelir.
     return evaluate(best, data, imgsz, batch, device, "val", Path(results_dir) / name, workers=workers,
-                    extra={"model": model, "epochs": epochs, "epochs_completed": yolo.trainer.epoch + 1,
+                    extra={"model": rel(Path(model)) if Path(model).exists() else model, "epochs": epochs,
+                           "train_overrides": train_kwargs, "epochs_completed": yolo.trainer.epoch + 1,
                            "batch": batch, "fraction": fraction, "seed": seed,
                            "train_time_min": round(train_seconds / 60, 1),
                            "train_dir": rel(yolo.trainer.save_dir)})
@@ -115,6 +116,10 @@ def main():
     ap.add_argument("--fraction", type=float, default=1.0, help="eğitim verisinin kullanılacak oranı (hızlı deneme için)")
     ap.add_argument("--patience", type=int, default=50)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--optimizer", default=None, help="ör. AdamW (verilmezse Ultralytics 'auto')")
+    ap.add_argument("--lr0", type=float, default=None, help="başlangıç öğrenme oranı (ince ayar için düşük tutulur)")
+    ap.add_argument("--close-mosaic", type=int, default=None, help="son N epoch'ta mozaik kapalı (varsayılan 10)")
+    ap.add_argument("--warmup-epochs", type=float, default=None)
     ap.add_argument("--name", default=None, help="çalıştırma adı (varsayılan: visdrone_<model>_<imgsz>_e<epochs>)")
     ap.add_argument("--eval-only", action="store_true", help="eğitme, sadece --weights'i değerlendir")
     ap.add_argument("--weights", default=None)
@@ -128,8 +133,11 @@ def main():
         s = evaluate(args.weights, args.data, args.imgsz, args.batch, args.device, args.split,
                      ROOT / "results" / f"{name}_eval_{args.split}", workers=args.workers)
     else:
+        extra = {k: v for k, v in dict(optimizer=args.optimizer, lr0=args.lr0, close_mosaic=args.close_mosaic,
+                                       warmup_epochs=args.warmup_epochs).items() if v is not None}
         s = train_and_evaluate(args.model, args.data, args.epochs, args.imgsz, args.batch, args.device, name,
-                               workers=args.workers, fraction=args.fraction, patience=args.patience, seed=args.seed)
+                               workers=args.workers, fraction=args.fraction, patience=args.patience, seed=args.seed,
+                               **extra)
     print(f"\nÖLÇÜLEN ({s['split']}): mAP50={s['mAP50']:.4f}  mAP50-95={s['mAP50_95']:.4f}")
 
 

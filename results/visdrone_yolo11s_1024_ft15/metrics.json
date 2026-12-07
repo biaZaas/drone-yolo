@@ -1,0 +1,112 @@
+{
+  "split": "val",
+  "weights": "runs/detect/visdrone_yolo11s_1024_ft15/weights/best.pt",
+  "imgsz": 1024,
+  "mAP50": 0.4898,
+  "mAP50_95": 0.2967,
+  "precision": 0.5844,
+  "recall": 0.4842,
+  "speed_ms_per_img": {
+    "preprocess": 1.37,
+    "inference": 8.62,
+    "loss": 0.0,
+    "postprocess": 1.9
+  },
+  "evaluated_at": "2026-12-07T05:48:04",
+  "hardware": {
+    "os": "Windows 11 (10.0.26300)",
+    "python": "3.12.10",
+    "cpu": "AMD Ryzen 7 7840HS w/ Radeon 780M Graphics",
+    "torch": "2.11.0+cu128",
+    "cuda": "12.8",
+    "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "gpu_mem_gb": 8.0,
+    "ultralytics": "8.4.226"
+  },
+  "per_class": [
+    {
+      "class": "pedestrian",
+      "precision": 0.6536,
+      "recall": 0.5443,
+      "mAP50": 0.5791,
+      "mAP50_95": 0.2821
+    },
+    {
+      "class": "people",
+      "precision": 0.6192,
+      "recall": 0.4011,
+      "mAP50": 0.4232,
+      "mAP50_95": 0.1702
+    },
+    {
+      "class": "bicycle",
+      "precision": 0.4006,
+      "recall": 0.265,
+      "mAP50": 0.2522,
+      "mAP50_95": 0.1204
+    },
+    {
+      "class": "car",
+      "precision": 0.7906,
+      "recall": 0.8412,
+      "mAP50": 0.8517,
+      "mAP50_95": 0.6103
+    },
+    {
+      "class": "van",
+      "precision": 0.6056,
+      "recall": 0.5256,
+      "mAP50": 0.5256,
+      "mAP50_95": 0.3768
+    },
+    {
+      "class": "truck",
+      "precision": 0.555,
+      "recall": 0.4653,
+      "mAP50": 0.4646,
+      "mAP50_95": 0.3116
+    },
+    {
+      "class": "tricycle",
+      "precision": 0.487,
+      "recall": 0.4323,
+      "mAP50": 0.3742,
+      "mAP50_95": 0.2159
+    },
+    {
+      "class": "awning-tricycle",
+      "precision": 0.3659,
+      "recall": 0.2199,
+      "mAP50": 0.2107,
+      "mAP50_95": 0.1278
+    },
+    {
+      "class": "bus",
+      "precision": 0.7681,
+      "recall": 0.5543,
+      "mAP50": 0.6391,
+      "mAP50_95": 0.4755
+    },
+    {
+      "class": "motor",
+      "precision": 0.5984,
+      "recall": 0.5933,
+      "mAP50": 0.5772,
+      "mAP50_95": 0.2767
+    }
+  ],
+  "model": "runs/detect/visdrone_yolo11s_640_e50/weights/best.pt",
+  "epochs": 15,
+  "train_overrides": {
+    "optimizer": "AdamW",
+    "lr0": 0.0005,
+    "close_mosaic": 5,
+    "warmup_epochs": 1.0
+  },
+  "epochs_completed": 15,
+  "batch": 6,
+  "fraction": 1.0,
+  "seed": 0,
+  "train_time_min": 59.6,
+  "train_dir": "runs/detect/visdrone_yolo11s_1024_ft15"
+}

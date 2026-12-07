@@ -45,6 +45,7 @@ Takip demosu için VisDrone2019-**MOT** val'den `uav0000182_00000_v` sekansı (3
 | Model | Parametre | Giriş | Epoch | **mAP50** | **mAP50-95** | Precision | Recall | Çıkarım (GPU) |
 |---|---|---|---|---|---|---|---|---|
 | YOLO11s (COCO → VisDrone ince ayar) | 9,43 M | 640 px | 50 | **0.381** | **0.224** | 0.514 | 0.385 | 3.7 ms/görüntü |
+| + 1024 px'te ince ayar (yukarıdaki `best.pt`'den) | 9,43 M | 1024 px | +15 | **0.490** | **0.297** | 0.584 | 0.484 | 8.6 ms/görüntü |
 
 Bu değerler eğitim bittikten sonra `best.pt` ile val seti üzerinde ayrı bir `model.val()` geçişiyle ölçüldü (Ultralytics COCO tarzı mAP, IoU 0.50 ve 0.50:0.95). Çıkarım süresi val sırasında batch 16 ile ölçülen saf model süresidir (ön/son işlem hariç: +0.52 / +1.46 ms).
 
@@ -101,6 +102,32 @@ Küçük sınıf sütunları o sınıfın mAP50 değeridir.
 - SAHI çıktısı da görüntü başına 300 kutuyla sınırlandı (diğer satırlarla aynı); çok kalabalık karelerde bu, SAHI'nin recall'unu biraz kısabilir.
 
 Ham sonuçlar: [`results/small_objects/`](results/small_objects/) (her ayar için sınıf bazında `metrics.json`).
+
+### 1024 px'te ince ayar (**ölçülen**)
+
+Yeniden çıkarım denemesi büyük girişin işe yaradığını gösterince, 640 px modeli (`best.pt`) başlangıç alınıp 1024 px'te 15 epoch daha eğitildi: AdamW, lr0 0,0005, 1 epoch ısınma, son 5 epoch mozaik kapalı, batch 6, 2 işçi. Süre **59,6 dk** (RTX 4060 Laptop, GPU belleği ~4,7 GB). Sıfırdan 1024 px eğitimin (50 epoch) yerine bu yol seçildi; 640 px'te öğrenilen ağırlıklar korunup yalnızca yüksek çözünürlüğe uyarlandı.
+
+Ultralytics `model.val()` (ana tabloyla aynı yöntem, çoklu etiketli NMS):
+
+| Model | Giriş | mAP50 | mAP50-95 | Precision | Recall | pedestrian | people | bicycle |
+|---|---|---|---|---|---|---|---|---|
+| 640 px eğitim (ana model) | 640 | 0,381 | 0,224 | 0,514 | 0,385 | 0,424 | 0,302 | 0,133 |
+| + 1024 px ince ayar | 1024 | **0,490** | **0,297** | **0,584** | **0,484** | **0,579** | **0,423** | **0,252** |
+
+mAP50 +%29, mAP50-95 +%33. Bütün sınıflar iyileşti; `bicycle` neredeyse iki katına çıktı (0,133 → 0,252), `car` 0,781 → 0,852. Eğitim döngüsünün kendi son epoch val ölçümü mAP50 0,500 idi; tabloda ayrı ve son değerlendirme (0,490) kullanıldı.
+
+Tek etiketli değerlendiriciyle (yukarıdaki tabloyla doğrudan karşılaştırılabilir):
+
+| Model ve çıkarım | mAP50 | mAP50-95 | Recall | pedestrian | people | bicycle | ms/görüntü |
+|---|---|---|---|---|---|---|---|
+| 640 px model, 1024 px çıkarım (yeniden eğitimsiz) | 0,435 | 0,262 | 0,455 | 0,540 | 0,366 | 0,194 | 27,0 |
+| 1024 px model, 1024 px çıkarım | 0,459 | 0,281 | 0,471 | 0,561 | 0,401 | 0,229 | 21,3 |
+| 1024 px model, 1280 px çıkarım | 0,485 | 0,297 | 0,500 | 0,607 | 0,435 | 0,280 | 23,2 |
+| 1024 px model + SAHI (768 px karo, 1024 px'te) | **0,516** | **0,313** | **0,536** | **0,654** | **0,477** | **0,307** | 98,6 |
+
+**Yorum:** Yüksek çözünürlükte eğitmek, yalnızca yüksek çözünürlükte çıkarım yapmanın üstüne ek kazanç sağladı. Bu projede ölçülen en iyi sonuç, 1024 px'te ince ayar yapılmış model + SAHI (mAP50 0,516; başlangıçtaki 640 px ayarına göre +%49), ama ~100 ms/görüntü ile gerçek zamanlıdan uzak. Hız/doğruluk dengesi için 1024 px model + 1280 px tam görüntü çıkarım (0,485, ~23 ms) daha uygun.
+
+Ham sonuçlar: [`results/visdrone_yolo11s_1024_ft15/`](results/visdrone_yolo11s_1024_ft15/metrics.json), [`results/small_objects/ft1024_*`](results/small_objects/).
 
 ### Takip sonucu
 
@@ -216,6 +243,10 @@ foreach ($s in "uav0000137_00458_v","uav0000305_00000_v","uav0000339_00001_v") {
 .\.venv\Scripts\python.exe -m pip install sahi
 .\.venv\Scripts\python.exe eval_small.py --mode full --imgsz 1024 --name full1024
 .\.venv\Scripts\python.exe eval_small.py --mode sahi --imgsz 640 --slice 480 --overlap 0.2 --name sahi_slice480
+
+# 8) 1024 px ince ayar (~60 dk) ve değerlendirme
+.\.venv\Scripts\python.exe train.py --model runs\detect\visdrone_yolo11s_640_e50\weights\best.pt --imgsz 1024 --epochs 15 --batch 6 --workers 2 --optimizer AdamW --lr0 0.0005 --warmup-epochs 1 --close-mosaic 5 --name visdrone_yolo11s_1024_ft15
+.\.venv\Scripts\python.exe eval_small.py --weights runs\detect\visdrone_yolo11s_1024_ft15\weights\best.pt --mode sahi --imgsz 1024 --slice 768 --overlap 0.2 --name ft1024_sahi768
 ```
 
 GPU yoksa `--device cpu` ile çalışır ama eğitim çok yavaş olur. Bu durumda `train_colab.ipynb` defterini Google Colab'da açın.
@@ -223,7 +254,7 @@ GPU yoksa `--device cpu` ile çalışır ama eğitim çok yavaş olur. Bu durumd
 ## Sınırlamalar
 
 - Eğitim **kısa tutuldu**: 50 epoch, 640 px, küçük model (yolo11s). Val mAP50 40. epoch'tan sonra neredeyse düzleşti (0,389 → 0,390). Bu ayarlarda sadece epoch artırmak büyük kazanç getirmez; asıl etkili olacak şeyler daha yüksek giriş çözünürlüğü ve daha büyük model. Ölçülen 0.381 mAP50, VisDrone için yayımlanan daha büyük/uzun eğitimli modellerin altındadır ve onlarla doğrudan karşılaştırılmamalıdır.
-- Eğitim 640 px'te yapıldı. Yalnızca çıkarımda 1024 px kullanmak bile mAP50'yi belirgin artırdı (yukarıdaki tablo). 1024 px'te eğitim henüz yapılmadı: bu makinede 1024 px, batch 8 ile kısa bir ölçümde 647 görüntü ~58 sn sürdü, yani tam veride epoch başına ~10 dk (50 epoch ≈ 8–9 saat). Colab defteri bu ayarlar için hazırlandı.
+- 1024 px modeli sıfırdan değil, 640 px modelden 15 epoch'luk ince ayarla elde edildi. Sıfırdan 1024 px (ya da 1280 px) eğitim, daha büyük model (yolo11m/l) ve uzun eğitim bu sonuçları muhtemelen daha da artırır ama denenmedi. Colab defteri bu ayarlar için hazırlandı.
 - Takip metrikleri (MOTA/IDF1/HOTA) 7 val sekansından 4'ünde, sınıftan bağımsız ve 5 sınıfla hesaplandı; resmi VisDrone-MOT protokolüyle birebir aynı değil (ayrıntı yukarıda). Demo sayımındaki (benzersiz ID) karşılaştırmada ise "ignored region" alanları ayıklanmadı. Bu alanlardaki tespitler orada takipçi sayısını artırır.
 - BoT-SORT yalnızca GMC ile denendi; görünüm tabanlı ReID kapalı. ReID, kimlik korumayı daha da iyileştirebilir ama ek model ve süre gerektirir.
 - Takip demosu kareleri Hugging Face kopyasından alındı (1344×756). Orijinal VisDrone-MOT çözünürlüğünden düşük olabilir. Ayrıca bu kopyadaki dosya adı ekleri sahneyi göstermiyor, bu yüzden kareler `scene_id` ile seçiliyor.

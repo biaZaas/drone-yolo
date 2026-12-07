@@ -1,0 +1,108 @@
+{
+  "mode": "sahi",
+  "weights": "runs/detect/visdrone_yolo11s_1024_ft15/weights/best.pt",
+  "imgsz": 1024,
+  "sahi": {
+    "slice": 768,
+    "overlap": 0.2,
+    "standard_pred": true,
+    "postprocess": "NMS IoU 0.5"
+  },
+  "conf": 0.001,
+  "nms_iou": 0.7,
+  "multi_label_nms": false,
+  "max_det": 300,
+  "images": 548,
+  "mAP50": 0.5163,
+  "mAP50_95": 0.3131,
+  "precision": 0.5995,
+  "recall": 0.5363,
+  "ms_per_img_median": 98.6,
+  "small_classes_mAP50": {
+    "pedestrian": 0.6535,
+    "people": 0.4765,
+    "bicycle": 0.3065
+  },
+  "per_class": [
+    {
+      "class": "pedestrian",
+      "precision": 0.727,
+      "recall": 0.6015,
+      "mAP50": 0.6535,
+      "mAP50_95": 0.3238
+    },
+    {
+      "class": "people",
+      "precision": 0.6772,
+      "recall": 0.4359,
+      "mAP50": 0.4765,
+      "mAP50_95": 0.1942
+    },
+    {
+      "class": "bicycle",
+      "precision": 0.4601,
+      "recall": 0.3318,
+      "mAP50": 0.3065,
+      "mAP50_95": 0.1451
+    },
+    {
+      "class": "car",
+      "precision": 0.7801,
+      "recall": 0.8707,
+      "mAP50": 0.8638,
+      "mAP50_95": 0.621
+    },
+    {
+      "class": "van",
+      "precision": 0.5939,
+      "recall": 0.5625,
+      "mAP50": 0.5007,
+      "mAP50_95": 0.3689
+    },
+    {
+      "class": "truck",
+      "precision": 0.5033,
+      "recall": 0.5333,
+      "mAP50": 0.4741,
+      "mAP50_95": 0.3145
+    },
+    {
+      "class": "tricycle",
+      "precision": 0.4881,
+      "recall": 0.4526,
+      "mAP50": 0.3932,
+      "mAP50_95": 0.2286
+    },
+    {
+      "class": "awning-tricycle",
+      "precision": 0.3736,
+      "recall": 0.2744,
+      "mAP50": 0.212,
+      "mAP50_95": 0.1336
+    },
+    {
+      "class": "bus",
+      "precision": 0.7676,
+      "recall": 0.6494,
+      "mAP50": 0.6644,
+      "mAP50_95": 0.5006
+    },
+    {
+      "class": "motor",
+      "precision": 0.624,
+      "recall": 0.6508,
+      "mAP50": 0.618,
+      "mAP50_95": 0.3002
+    }
+  ],
+  "hardware": {
+    "os": "Windows 11 (10.0.26300)",
+    "python": "3.12.10",
+    "cpu": "AMD Ryzen 7 7840HS w/ Radeon 780M Graphics",
+    "torch": "2.11.0+cu128",
+    "cuda": "12.8",
+    "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "gpu_mem_gb": 8.0,
+    "ultralytics": "8.4.226"
+  }
+}
